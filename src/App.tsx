@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import SparkMD5 from "spark-md5";
 import { isFileTooLarge, isValidMd5, normalizeHash } from "./md5";
 import "./index.css";
@@ -16,6 +16,7 @@ function App() {
   const [actualHash, setActualHash] = useState("");
   const [status, setStatus] = useState<CheckStatus>("idle");
   const [message, setMessage] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(
     event: ChangeEvent<HTMLInputElement>
@@ -80,6 +81,18 @@ function App() {
     }
   }
 
+  function handleReset() {
+    setFile(null);
+    setExpectedHash("");
+    setActualHash("");
+    setMessage("");
+    setStatus("idle");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
   const isChecking = status === "checking";
   const buttonDisabled = !file || !expectedHash.trim() || isChecking;
 
@@ -97,6 +110,7 @@ function App() {
           <span>File</span>
           <input
             type="file"
+            ref={fileInputRef}
             onChange={handleFileChange}
           />
         </label>
@@ -122,13 +136,24 @@ function App() {
           />
         </label>
 
-        <button
-          type="button"
-          onClick={handleCheck}
-          disabled={buttonDisabled}
-        >
-          {isChecking ? "Checking..." : "Check file"}
-        </button>
+        <div className="actions">
+          <button
+            type="button"
+            onClick={handleCheck}
+            disabled={buttonDisabled}
+          >
+            {isChecking ? "Checking..." : "Check file"}
+          </button>
+
+          <button
+            type="button"
+            className="secondary"
+            onClick={handleReset}
+            disabled={isChecking}
+          >
+            Reset
+          </button>
+        </div>
 
         {actualHash && (
           <div className="result">

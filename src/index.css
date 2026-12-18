@@ -85,6 +85,21 @@ button:hover:not(:disabled) {
   background: #1d4ed8;
 }
 
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.actions button.secondary {
+  width: auto;
+  color: #1f2937;
+  background: #e2e8f0;
+}
+
+.actions button.secondary:hover:not(:disabled) {
+  background: #cbd5e1;
+}
+
 button:disabled {
   background: #94a3b8;
   cursor: not-allowed;
