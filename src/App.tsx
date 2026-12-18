@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import SparkMD5 from "spark-md5";
-import { isValidMd5, normalizeHash } from "./md5";
+import { isFileTooLarge, isValidMd5, normalizeHash } from "./md5";
 import "./index.css";
 
 type CheckStatus =
@@ -32,6 +32,12 @@ function App() {
     if (!file) {
       setStatus("error");
       setMessage("Select a file before checking.");
+      return;
+    }
+
+    if (isFileTooLarge(file.size)) {
+      setStatus("error");
+      setMessage("The file is too large. The maximum size is 100 MB.");
       return;
     }
 

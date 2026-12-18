@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import SparkMD5 from "spark-md5";
-import { isValidMd5, normalizeHash } from "./md5";
+import { isFileTooLarge, isValidMd5, MAX_FILE_SIZE, normalizeHash } from "./md5";
 
 const EMPTY_MD5 = "d41d8cd98f00b204e9800998ecf8427e";
 const ABC_MD5 = "900150983cd24fb0d6963f7d28e17f72";
@@ -42,5 +42,14 @@ describe("SparkMD5.ArrayBuffer.hash", () => {
   it("changes when one byte is added", () => {
     const bytes = new TextEncoder().encode("abcd");
     expect(SparkMD5.ArrayBuffer.hash(bytes.buffer)).not.toBe(ABC_MD5);
+  });
+});
+
+describe("isFileTooLarge", () => {
+  it("allows files up to 100 MB and rejects larger ones", () => {
+    expect(MAX_FILE_SIZE).toBe(104857600);
+    expect(isFileTooLarge(0)).toBe(false);
+    expect(isFileTooLarge(MAX_FILE_SIZE)).toBe(false);
+    expect(isFileTooLarge(MAX_FILE_SIZE + 1)).toBe(true);
   });
 });
