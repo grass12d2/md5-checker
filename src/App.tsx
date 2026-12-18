@@ -1,6 +1,10 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import SparkMD5 from "spark-md5";
-import { isFileTooLarge, isValidMd5, normalizeHash } from "./md5";
+import {
+  calculateMd5,
+  isFileTooLarge,
+  isValidMd5,
+  normalizeHash,
+} from "./md5";
 import "./index.css";
 
 type CheckStatus =
@@ -16,6 +20,7 @@ function App() {
   const [actualHash, setActualHash] = useState("");
   const [status, setStatus] = useState<CheckStatus>("idle");
   const [message, setMessage] = useState("");
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(
@@ -55,10 +60,13 @@ function App() {
     setStatus("checking");
     setMessage("Calculating MD5...");
     setActualHash("");
+    setProgress(0);
 
     try {
-      const buffer = await file.arrayBuffer();
-      const calculatedHash = SparkMD5.ArrayBuffer.hash(buffer);
+      const calculatedHash = await calculateMd5(file, (value) => {
+        setProgress(value);
+        setMessage(`Calculating MD5... ${Math.round(value * 100)}%`);
+      });
       const normalizedActual = normalizeHash(calculatedHash);
 
       setActualHash(normalizedActual);
@@ -154,6 +162,10 @@ function App() {
             Reset
           </button>
         </div>
+
+        {isChecking && (
+          <progress className="progress" value={progress} max={1} />
+        )}
 
         {actualHash && (
           <div className="result">
