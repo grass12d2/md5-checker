@@ -67,3 +67,12 @@ md5-checker/
 | `abc-modified.txt` | `abcd` (добавлен один символ) | `e2fc714c4727ee9395f324cd2e7f331f` |
 
 Если выбрать `abc-modified.txt` и ввести сумму `abc.txt`, приложение сообщит о несовпадении.
+
+## Скриншоты
+
+| До проверки | Успешная проверка | Изменённый файл |
+|---|---|---|
+| ![](docs/screenshots/01-initial.png) | ![](docs/screenshots/03-abc-valid.png) | ![](docs/screenshots/04-modified-invalid.png) |
+
+Остальные снимки (ошибки ввода, слишком большой файл, прогресс, перетаскивание, ошибка чтения)
+находятся в каталоге [`docs/screenshots`](docs/screenshots).
