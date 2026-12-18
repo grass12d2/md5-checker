@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   calculateMd5,
   isFileTooLarge,
@@ -21,17 +21,47 @@ function App() {
   const [status, setStatus] = useState<CheckStatus>("idle");
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleFileChange(
-    event: ChangeEvent<HTMLInputElement>
-  ) {
-    const selectedFile = event.target.files?.[0] ?? null;
-
+  function selectFile(selectedFile: File | null) {
     setFile(selectedFile);
     setActualHash("");
     setMessage("");
     setStatus("idle");
+  }
+
+  function handleFileChange(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    selectFile(event.target.files?.[0] ?? null);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave() {
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+
+    const droppedFile = event.dataTransfer.files[0];
+
+    if (!droppedFile || status === "checking") {
+      return;
+    }
+
+    // Поле выбора файла очищается, чтобы не показывать старое имя.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
+    selectFile(droppedFile);
   }
 
   async function handleCheck() {
@@ -114,14 +144,24 @@ function App() {
           and start the verification.
         </p>
 
-        <label className="field">
-          <span>File</span>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-          />
-        </label>
+        <div
+          className={`dropzone${isDragging ? " dragging" : ""}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <label className="field">
+            <span>File</span>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+            />
+          </label>
+          <p className="dropzone-hint">
+            or drag and drop a file into this area
+          </p>
+        </div>
 
         {file && (
           <p className="file-info">
