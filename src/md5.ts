@@ -40,3 +40,17 @@ export async function calculateMd5(
 
   return spark.end();
 }
+
+/** Размер файла по-русски с правильной формой слова: 1 байт, 3 байта, 5 байт. */
+export function formatSize(bytes: number): string {
+  const lastTwo = bytes % 100;
+  const last = bytes % 10;
+  let word = "байт";
+
+  if (lastTwo < 11 || lastTwo > 14) {
+    if (last === 1) word = "байт";
+    else if (last >= 2 && last <= 4) word = "байта";
+  }
+
+  return `${bytes.toLocaleString("ru-RU")} ${word}`;
+}
