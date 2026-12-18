@@ -1,122 +1,150 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, type ChangeEvent } from "react";
+import SparkMD5 from "spark-md5";
+import "./index.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+type CheckStatus =
+  | "idle"
+  | "checking"
+  | "valid"
+  | "invalid"
+  | "error";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function normalizeHash(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, "");
 }
 
-export default App
+function App() {
+  const [file, setFile] = useState<File | null>(null);
+  const [expectedHash, setExpectedHash] = useState("");
+  const [actualHash, setActualHash] = useState("");
+  const [status, setStatus] = useState<CheckStatus>("idle");
+  const [message, setMessage] = useState("");
+
+  function handleFileChange(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const selectedFile = event.target.files?.[0] ?? null;
+
+    setFile(selectedFile);
+    setActualHash("");
+    setMessage("");
+    setStatus("idle");
+  }
+
+  async function handleCheck() {
+    if (!file) {
+      setStatus("error");
+      setMessage("Select a file before checking.");
+      return;
+    }
+
+    const normalizedExpected = normalizeHash(expectedHash);
+
+    if (!/^[0-9a-f]{32}$/.test(normalizedExpected)) {
+      setStatus("error");
+      setMessage(
+        "The expected MD5 value must contain 32 hexadecimal characters."
+      );
+      return;
+    }
+
+    setStatus("checking");
+    setMessage("Calculating MD5...");
+    setActualHash("");
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const calculatedHash = SparkMD5.ArrayBuffer.hash(buffer);
+      const normalizedActual = normalizeHash(calculatedHash);
+
+      setActualHash(normalizedActual);
+
+      if (normalizedActual === normalizedExpected) {
+        setStatus("valid");
+        setMessage(
+          "The hashes match. The file passed the integrity check."
+        );
+      } else {
+        setStatus("invalid");
+        setMessage(
+          "The hashes do not match. The file may be different."
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      setStatus("error");
+      setMessage("An error occurred while reading the file.");
+    }
+  }
+
+  const isChecking = status === "checking";
+  const buttonDisabled = !file || !expectedHash.trim() || isChecking;
+
+  return (
+    <main className="app">
+      <section className="card">
+        <h1>MD5 File Checker</h1>
+
+        <p className="description">
+          Select a file, enter its expected MD5 checksum,
+          and start the verification.
+        </p>
+
+        <label className="field">
+          <span>File</span>
+          <input
+            type="file"
+            onChange={handleFileChange}
+          />
+        </label>
+
+        {file && (
+          <p className="file-info">
+            Selected file: <strong>{file.name}</strong>
+            <br />
+            Size: {file.size} bytes
+          </p>
+        )}
+
+        <label className="field">
+          <span>Expected MD5 checksum</span>
+          <input
+            type="text"
+            value={expectedHash}
+            onChange={(event) =>
+              setExpectedHash(event.target.value)
+            }
+            placeholder="32 hexadecimal characters"
+            spellCheck={false}
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={handleCheck}
+          disabled={buttonDisabled}
+        >
+          {isChecking ? "Checking..." : "Check file"}
+        </button>
+
+        {actualHash && (
+          <div className="result">
+            <span>Calculated MD5:</span>
+            <code>{actualHash}</code>
+          </div>
+        )}
+
+        {message && (
+          <p
+            className={`message ${status}`}
+            aria-live="polite"
+          >
+            {message}
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default App;
