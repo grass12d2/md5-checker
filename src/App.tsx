@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   calculateMd5,
+  formatSize,
   isFileTooLarge,
   isValidMd5,
   normalizeHash,
@@ -67,13 +68,13 @@ function App() {
   async function handleCheck() {
     if (!file) {
       setStatus("error");
-      setMessage("Select a file before checking.");
+      setMessage("Выберите файл перед проверкой.");
       return;
     }
 
     if (isFileTooLarge(file.size)) {
       setStatus("error");
-      setMessage("The file is too large. The maximum size is 100 MB.");
+      setMessage("Файл слишком большой. Максимальный размер — 100 Мбайт.");
       return;
     }
 
@@ -82,20 +83,20 @@ function App() {
     if (!isValidMd5(normalizedExpected)) {
       setStatus("error");
       setMessage(
-        "The expected MD5 value must contain 32 hexadecimal characters."
+        "Ожидаемая сумма MD5 должна состоять из 32 шестнадцатеричных символов."
       );
       return;
     }
 
     setStatus("checking");
-    setMessage("Calculating MD5...");
+    setMessage("Вычисление MD5...");
     setActualHash("");
     setProgress(0);
 
     try {
       const calculatedHash = await calculateMd5(file, (value) => {
         setProgress(value);
-        setMessage(`Calculating MD5... ${Math.round(value * 100)}%`);
+        setMessage(`Вычисление MD5... ${Math.round(value * 100)}%`);
       });
       const normalizedActual = normalizeHash(calculatedHash);
 
@@ -104,18 +105,18 @@ function App() {
       if (normalizedActual === normalizedExpected) {
         setStatus("valid");
         setMessage(
-          "The hashes match. The file passed the integrity check."
+          "Суммы совпадают. Файл прошёл проверку целостности."
         );
       } else {
         setStatus("invalid");
         setMessage(
-          "The hashes do not match. The file may be different."
+          "Суммы не совпадают. Возможно, файл отличается от оригинала."
         );
       }
     } catch (error) {
       console.error(error);
       setStatus("error");
-      setMessage("An error occurred while reading the file.");
+      setMessage("При чтении файла произошла ошибка.");
     }
   }
 
@@ -137,11 +138,11 @@ function App() {
   return (
     <main className="app">
       <section className="card">
-        <h1>MD5 File Checker</h1>
+        <h1>Проверка контрольной суммы MD5</h1>
 
         <p className="description">
-          Select a file, enter its expected MD5 checksum,
-          and start the verification.
+          Выберите файл, введите его ожидаемую контрольную
+          сумму MD5 и запустите проверку.
         </p>
 
         <div
@@ -150,36 +151,52 @@ function App() {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <label className="field">
-            <span>File</span>
+          <div className="field">
+            <span>Файл</span>
+            {/* Стандартная кнопка браузера подписана на языке системы,
+                поэтому поле скрыто, а выбор открывается своей кнопкой. */}
             <input
               type="file"
+              className="visually-hidden"
+              aria-label="Выбрать файл"
               ref={fileInputRef}
               onChange={handleFileChange}
             />
-          </label>
+            <div className="file-picker">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isChecking}
+              >
+                Выбрать файл
+              </button>
+              <span className="file-name">
+                {file ? file.name : "Файл не выбран"}
+              </span>
+            </div>
+          </div>
           <p className="dropzone-hint">
-            or drag and drop a file into this area
+            или перетащите файл в эту область
           </p>
         </div>
 
         {file && (
           <p className="file-info">
-            Selected file: <strong>{file.name}</strong>
+            Выбранный файл: <strong>{file.name}</strong>
             <br />
-            Size: {file.size} bytes
+            Размер: {formatSize(file.size)}
           </p>
         )}
 
         <label className="field">
-          <span>Expected MD5 checksum</span>
+          <span>Ожидаемая контрольная сумма MD5</span>
           <input
             type="text"
             value={expectedHash}
             onChange={(event) =>
               setExpectedHash(event.target.value)
             }
-            placeholder="32 hexadecimal characters"
+            placeholder="32 шестнадцатеричных символа"
             spellCheck={false}
           />
         </label>
@@ -190,7 +207,7 @@ function App() {
             onClick={handleCheck}
             disabled={buttonDisabled}
           >
-            {isChecking ? "Checking..." : "Check file"}
+            {isChecking ? "Проверка..." : "Проверить файл"}
           </button>
 
           <button
@@ -199,7 +216,7 @@ function App() {
             onClick={handleReset}
             disabled={isChecking}
           >
-            Reset
+            Сбросить
           </button>
         </div>
 
@@ -209,7 +226,7 @@ function App() {
 
         {actualHash && (
           <div className="result">
-            <span>Calculated MD5:</span>
+            <span>Вычисленная сумма MD5:</span>
             <code>{actualHash}</code>
           </div>
         )}

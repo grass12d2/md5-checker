@@ -69,6 +69,48 @@ h1 {
   background: #eff6ff;
 }
 
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.file-picker button {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 14px;
+  color: #1f2937;
+  background: #e2e8f0;
+}
+
+.file-picker button:hover:not(:disabled) {
+  background: #cbd5e1;
+}
+
+.field .file-name {
+  display: inline;
+  margin: 0;
+  font-weight: 400;
+  color: #4b5563;
+  overflow-wrap: anywhere;
+}
+
+input.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .dropzone-hint {
   margin: 10px 0 0;
   color: #64748b;
