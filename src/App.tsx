@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import SparkMD5 from "spark-md5";
+import { isValidMd5, normalizeHash } from "./md5";
 import "./index.css";
 
 type CheckStatus =
@@ -8,10 +9,6 @@ type CheckStatus =
   | "valid"
   | "invalid"
   | "error";
-
-function normalizeHash(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, "");
-}
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -40,7 +37,7 @@ function App() {
 
     const normalizedExpected = normalizeHash(expectedHash);
 
-    if (!/^[0-9a-f]{32}$/.test(normalizedExpected)) {
+    if (!isValidMd5(normalizedExpected)) {
       setStatus("error");
       setMessage(
         "The expected MD5 value must contain 32 hexadecimal characters."
