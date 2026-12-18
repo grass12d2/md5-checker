@@ -1,32 +1,69 @@
-# React + TypeScript + Vite
+# MD5 File Checker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Практическая работа по дисциплине «Технологии и методы программирования»:
+веб-приложение на React + TypeScript, которое проверяет файл по его контрольной сумме MD5.
 
-Currently, two official plugins are available:
+Пользователь выбирает файл (или перетаскивает его в форму), вводит ожидаемую сумму MD5,
+приложение вычисляет MD5 содержимого файла в браузере и сообщает, совпадают ли суммы.
+Файл никуда не отправляется: всё вычисление выполняется на стороне клиента.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+> MD5 устарел как криптографический алгоритм и не подходит для подписи, хранения паролей
+> или защиты от преднамеренной подделки. Здесь он используется только как учебный пример
+> проверки целостности файла.
 
-## React Compiler
+## Возможности
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- выбор файла через `input type="file"` или перетаскиванием (drag and drop);
+- ввод ожидаемой суммы: пробелы по краям и внутри удаляются, регистр не важен;
+- проверка формата: ровно 32 шестнадцатеричных символа;
+- кнопка проверки недоступна, пока не выбран файл и не введена сумма;
+- вычисление MD5 по частям (блоки по 2 Мбайт) с индикатором прогресса;
+- ограничение размера файла — не более 100 Мбайт;
+- отдельные сообщения: суммы совпали, суммы различаются, ошибка ввода, ошибка чтения файла;
+- кнопка Reset возвращает форму в исходное состояние.
 
-## Expanding the Oxlint configuration
+## Технологии
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+React 19, TypeScript, Vite, библиотека [spark-md5](https://github.com/satazor/js-spark-md5)
+(Web Crypto API не поддерживает MD5), Vitest для модульных тестов.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Запуск
+
+Нужны Node.js 18 или новее и npm.
+
+```bash
+npm install
+npm run dev      # сервер разработки: http://localhost:5173
+npm test         # модульные тесты
+npm run build    # сборка в каталог dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Структура
+
+```
+md5-checker/
+├── public/
+├── src/
+│   ├── App.tsx        # компонент формы и логика проверки
+│   ├── md5.ts         # нормализация, проверка формата, поблочное вычисление MD5
+│   ├── md5.test.ts    # модульные тесты (Vitest)
+│   ├── index.css      # стили интерфейса
+│   └── main.tsx       # точка входа
+├── test-files/        # файлы для контрольных испытаний
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+
+## Контрольные испытания
+
+В каталоге `test-files/` лежат файлы для ручной проверки; их суммы приведены в `checksums.md5`.
+
+| Файл | Содержимое | MD5 |
+|---|---|---|
+| `empty.txt` | пустой файл | `d41d8cd98f00b204e9800998ecf8427e` |
+| `abc.txt` | ровно три байта `abc`, без перевода строки | `900150983cd24fb0d6963f7d28e17f72` |
+| `abc-modified.txt` | `abcd` (добавлен один символ) | `e2fc714c4727ee9395f324cd2e7f331f` |
+
+Если выбрать `abc-modified.txt` и ввести сумму `abc.txt`, приложение сообщит о несовпадении.
