@@ -158,7 +158,8 @@ function App() {
             <input
               type="file"
               className="visually-hidden"
-              aria-label="Выбрать файл"
+              tabIndex={-1}
+              aria-hidden="true"
               ref={fileInputRef}
               onChange={handleFileChange}
             />
